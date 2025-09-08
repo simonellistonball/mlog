@@ -1,0 +1,82 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: mlog-postgres
+    environment:
+      POSTGRES_DB: mlog_dev
+      POSTGRES_USER: mlog_user
+      POSTGRES_PASSWORD: mlog_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mlog_user -d mlog_dev"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mlog-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: mlog-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mlog-network
+
+  # Backend API Server
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mlog-backend
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://mlog_user:mlog_password@postgres:5432/mlog_dev
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: dev-secret-key
+      PORT: 3000
+    volumes:
+      - ./backend/src:/app/src:ro
+      - ./shared/src:/app/../shared/src:ro
+      - /app/node_modules
+      - /app/../shared/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - mlog-network
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  mlog-network:
+    driver: bridge

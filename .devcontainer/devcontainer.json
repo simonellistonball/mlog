@@ -1,0 +1,125 @@
+{
+  "name": "mLog Development Environment",
+  "dockerComposeFile": ["../docker-compose.dev.yml", "docker-compose.yml"],
+  "service": "devcontainer",
+  "workspaceFolder": "/workspace",
+
+  "features": {
+    "ghcr.io/devcontainers/features/git:1": {
+      "version": "latest",
+      "ppa": false
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {
+      "installDirectlyFromGitHubRelease": true,
+      "version": "latest"
+    },
+    "ghcr.io/robbert229/devcontainer-features/postgresql-client:1": {}
+  },
+
+  "containerUser": "node",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "esbenp.prettier-vscode",
+        "ms-vscode.vscode-typescript-next",
+        "bradlc.vscode-tailwindcss",
+        "ms-vscode.vscode-jest",
+        "hbenl.vscode-test-explorer",
+        "orta.vscode-jest",
+        "ms-vscode.vscode-json",
+        "redhat.vscode-yaml",
+        "dbaeumer.vscode-eslint",
+        "mikestead.dotenv",
+        "wix.vscode-import-cost",
+        "christian-kohler.path-intellisense",
+        "formulahendry.auto-rename-tag",
+        "streetsidesoftware.code-spell-checker",
+        "wayou.vscode-todo-highlight",
+        "gruntfuggly.todo-tree",
+        "yzhang.markdown-all-in-one",
+        "bierner.markdown-mermaid",
+        "eamodio.gitlens",
+        "mhutchie.git-graph",
+        "donjayamanne.githistory",
+        "mtxr.sqltools",
+        "mtxr.sqltools-driver-pg",
+        "cweijan.vscode-postgresql-client2"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "zsh",
+        "typescript.preferences.includePackageJsonAutoImports": "auto",
+        "typescript.updateImportsOnFileMove.enabled": "always",
+        "editor.codeActionsOnSave": {
+          "source.fixAll.eslint": "explicit"
+        },
+        "eslint.workingDirectories": [
+          "/workspace/backend",
+          "/workspace/pwa",
+          "/workspace/shared"
+        ],
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "files.exclude": {
+          "**/node_modules": true,
+          "**/dist": true,
+          "**/.git": true,
+          "**/.DS_Store": true,
+          "**/tsconfig.tsbuildinfo": true
+        },
+        "search.exclude": {
+          "**/node_modules": true,
+          "**/dist": true,
+          "**/.git": true
+        },
+        "git.autofetch": true,
+        "git.confirmSync": false,
+        "terminal.integrated.env.linux": {
+          "DATABASE_URL": "postgresql://mlog_user:mlog_password@postgres:5432/mlog_dev",
+          "REDIS_URL": "redis://redis:6379",
+          "JWT_SECRET": "dev-secret-key",
+          "NODE_ENV": "development"
+        }
+      }
+    }
+  },
+
+  "forwardPorts": [3000, 5173, 5432, 6379, 8081, 4003, 4004],
+  "portsAttributes": {
+    "3000": {
+      "label": "Backend API",
+      "onAutoForward": "notify"
+    },
+    "5173": {
+      "label": "PWA Dev Server",
+      "onAutoForward": "openBrowser"
+    },
+    "5432": {
+      "label": "PostgreSQL",
+      "onAutoForward": "silent"
+    },
+    "6379": {
+      "label": "Redis",
+      "onAutoForward": "silent"
+    },
+    "8081": {
+      "label": "Redis Commander",
+      "onAutoForward": "notify"
+    },
+    "4003": {
+      "label": "Design Docs",
+      "onAutoForward": "notify"
+    },
+    "4004": {
+      "label": "Task Manager",
+      "onAutoForward": "notify"
+    }
+  },
+
+  "postCreateCommand": "bash .devcontainer/postCreateCommand.sh",
+
+  "containerEnv": {
+    "WORKSPACE_FOLDER": "/workspace",
+    "SHELL": "/bin/zsh"
+  }
+}

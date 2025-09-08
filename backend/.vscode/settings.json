@@ -1,0 +1,11 @@
+{
+  "jest.jestCommandLine": "npm test --",
+  "jest.rootPath": "./",
+  "jest.runMode": "on-demand",
+  "jest.nodeEnv": {
+    "NODE_ENV": "test"
+  },
+  "jest.configPath": "jest.config.js",
+  "jest.useDashedArgs": true,
+  "jest.shell": "/bin/bash"
+}

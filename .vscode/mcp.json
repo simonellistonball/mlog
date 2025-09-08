@@ -1,0 +1,14 @@
+{
+  "mcp": {
+    "servers": {
+      "sequential-thinking": {
+        "command": "/usr/local/bin/npxnpx",
+        "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"]
+      },
+      "memory": {
+        "command": "/usr/local/bin/npxnpx",
+        "args": ["-y", "@modelcontextprotocol/server-memory"]
+      }
+    }
+  }
+}

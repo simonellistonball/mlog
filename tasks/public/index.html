@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Kanban Board</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f7fa;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .kanban-board {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            margin: 0;
+        }
+
+        .column {
+            flex: 1;
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .column-header {
+            text-align: center;
+            padding: 15px 0;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 1.2em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .todo-header {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .doing-header {
+            background: #f39c12;
+            color: white;
+        }
+
+        .on-hold-header {
+            background: #9b59b6;
+            color: white;
+        }
+
+        .done-header {
+            background: #27ae60;
+            color: white;
+        }
+
+        .task-card {
+            background: #ffffff;
+            border: 1px solid #e1e8ed;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: grab;
+            transition: all 0.2s ease;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        .task-card.dragging {
+            opacity: 0.5;
+            transform: rotate(5deg);
+            cursor: grabbing;
+            z-index: 1000;
+        }
+
+        .column.drag-over {
+            background-color: #f0f8ff;
+            border: 2px dashed #3498db;
+        }
+
+        .drag-placeholder {
+            background: #ecf0f1;
+            border: 2px dashed #bdc3c7;
+            border-radius: 6px;
+            height: 80px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+
+        .task-title {
+            font-weight: 600;
+            font-size: 1.1em;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+
+        .task-meta {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            margin-bottom: 8px;
+        }
+
+        .task-assignee {
+            font-size: 0.85em;
+            color: #34495e;
+            margin-bottom: 5px;
+        }
+
+        .task-priority {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .priority-high {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .priority-medium {
+            background: #fff3e0;
+            color: #ef6c00;
+        }
+
+        .priority-low {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+
+        .task-tags {
+            margin-top: 8px;
+        }
+
+        .tag {
+            display: inline-block;
+            background: #ecf0f1;
+            color: #34495e;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.7em;
+            margin-right: 4px;
+            margin-top: 2px;
+        }
+
+        .loading {
+            text-align: center;
+            color: #7f8c8d;
+            font-style: italic;
+            padding: 40px;
+        }
+
+        .error {
+            color: #e74c3c;
+            text-align: center;
+            padding: 20px;
+            background: #ffebee;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+
+        .refresh-button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .refresh-button:hover {
+            background: #2980b9;
+        }
+
+        /* Task Detail Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 2% auto;
+            padding: 0;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 90vh;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 1.5em;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .close {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            background: none;
+            border: none;
+            color: white;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: #ecf0f1;
+        }
+
+        .modal-body {
+            padding: 30px;
+            overflow-y: auto;
+            max-height: calc(90vh - 140px);
+        }
+
+        .task-metadata {
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-left: 4px solid #3498db;
+        }
+
+        .metadata-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .metadata-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .metadata-label {
+            font-weight: 600;
+            color: #2c3e50;
+            min-width: 120px;
+        }
+
+        .metadata-value {
+            color: #34495e;
+        }
+
+        .task-content {
+            line-height: 1.6;
+        }
+
+        .task-content h1,
+        .task-content h2,
+        .task-content h3,
+        .task-content h4,
+        .task-content h5,
+        .task-content h6 {
+            color: #2c3e50;
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+
+        .task-content h1 {
+            font-size: 2em;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 10px;
+        }
+
+        .task-content h2 {
+            font-size: 1.5em;
+            border-bottom: 1px solid #ecf0f1;
+            padding-bottom: 5px;
+        }
+
+        .task-content ul, .task-content ol {
+            margin: 15px 0;
+            padding-left: 30px;
+        }
+
+        .task-content li {
+            margin-bottom: 5px;
+        }
+
+        .task-content code {
+            background: #f1f2f6;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 0.9em;
+        }
+
+        .task-content pre {
+            background: #f1f2f6;
+            border-radius: 6px;
+            padding: 15px;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+
+        .task-content pre code {
+            background: none;
+            padding: 0;
+        }
+
+        .task-content blockquote {
+            border-left: 4px solid #3498db;
+            margin: 15px 0;
+            padding: 10px 20px;
+            background: #f8f9fa;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .task-content table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+        }
+
+        .task-content th,
+        .task-content td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+
+        .task-content th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+
+        .back-button {
+            background: #95a5a6;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+
+        .back-button:hover {
+            background: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Task Kanban Board</h1>
+        <button class="refresh-button" onclick="loadTasks()">Refresh Tasks</button>
+    </div>
+
+    <div class="kanban-board" id="kanban-board">
+        <div class="column" data-folder="todo" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+            <div class="column-header todo-header">To Do</div>
+            <div id="todo-tasks" class="loading">Loading tasks...</div>
+        </div>
+        
+        <div class="column" data-folder="doing" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+            <div class="column-header doing-header">In Progress</div>
+            <div id="doing-tasks" class="loading">Loading tasks...</div>
+        </div>
+        
+        <div class="column" data-folder="on-hold" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+            <div class="column-header on-hold-header">On Hold</div>
+            <div id="on-hold-tasks" class="loading">Loading tasks...</div>
+        </div>
+        
+        <div class="column" data-folder="done" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+            <div class="column-header done-header">Done</div>
+            <div id="done-tasks" class="loading">Loading tasks...</div>
+        </div>
+    </div>
+
+    <!-- Task Detail Modal -->
+    <div id="taskModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">Task Details</h2>
+                <button class="close" onclick="closeTaskModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <div class="loading">Loading task details...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTaskData = {};
+
+        function createTaskCard(task, folder) {
+            const priorityClass = `priority-${task.priority}`;
+            const assigneeName = task.assignee && task.assignee.name ? task.assignee.name : 'Unassigned';
+            const plannedDate = task.planned_date || 'No date set';
+            const tagsHtml = task.tags && task.tags.length > 0 ? 
+                task.tags.map(tag => `<span class="tag">${tag}</span>`).join('') : '';
+            
+            return `
+                <div class="task-card" 
+                     draggable="true" 
+                     data-filename="${task.filename}" 
+                     data-folder="${folder}"
+                     onclick="openTaskDetail('${folder}', '${task.filename}')"
+                     ondragstart="handleDragStart(event)"
+                     ondragend="handleDragEnd(event)">
+                    <div class="task-title">${task.title}</div>
+                    <div class="task-meta">Due: ${plannedDate}</div>
+                    <div class="task-assignee">Assigned to: ${assigneeName}</div>
+                    <div class="task-priority ${priorityClass}">${task.priority}</div>
+                    <div class="task-tags">${tagsHtml}</div>
+                </div>
+            `;
+        }
+
+        function renderTasks(tasks) {
+            const todoContainer = document.getElementById('todo-tasks');
+            const doingContainer = document.getElementById('doing-tasks');
+            const onHoldContainer = document.getElementById('on-hold-tasks');
+            const doneContainer = document.getElementById('done-tasks');
+
+            // Store task data for modal access
+            currentTaskData = tasks;
+
+            // Render tasks for each column
+            todoContainer.innerHTML = tasks.todo.length > 0 ? 
+                tasks.todo.map(task => createTaskCard(task, 'todo')).join('') : 
+                '<div class="loading">No tasks</div>';
+
+            doingContainer.innerHTML = tasks.doing.length > 0 ? 
+                tasks.doing.map(task => createTaskCard(task, 'doing')).join('') : 
+                '<div class="loading">No tasks</div>';
+
+            onHoldContainer.innerHTML = tasks['on-hold'].length > 0 ? 
+                tasks['on-hold'].map(task => createTaskCard(task, 'on-hold')).join('') : 
+                '<div class="loading">No tasks</div>';
+
+            doneContainer.innerHTML = tasks.done.length > 0 ? 
+                tasks.done.map(task => createTaskCard(task, 'done')).join('') : 
+                '<div class="loading">No tasks</div>';
+        }
+
+        async function loadTasks() {
+            try {
+                const response = await fetch('/api/tasks');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const tasks = await response.json();
+                renderTasks(tasks);
+            } catch (error) {
+                console.error('Error loading tasks:', error);
+                
+                // Show error in all columns
+                const errorHtml = '<div class="error">Failed to load tasks. Check console for details.</div>';
+                document.getElementById('todo-tasks').innerHTML = errorHtml;
+                document.getElementById('doing-tasks').innerHTML = errorHtml;
+                document.getElementById('on-hold-tasks').innerHTML = errorHtml;
+                document.getElementById('done-tasks').innerHTML = errorHtml;
+            }
+        }
+
+        // Task detail modal functions
+        async function openTaskDetail(folder, filename) {
+            const modal = document.getElementById('taskModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+            
+            // Show modal and loading state
+            modal.style.display = 'block';
+            modalTitle.textContent = 'Loading...';
+            modalBody.innerHTML = '<div class="loading">Loading task details...</div>';
+            
+            try {
+                const response = await fetch(`/api/task/${folder}/${filename}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const task = await response.json();
+                
+                // Update modal title
+                modalTitle.textContent = task.title;
+                
+                // Create metadata section
+                const ownerName = task.owner && task.owner.name ? task.owner.name : 'Unknown';
+                const ownerEmail = task.owner && task.owner.email ? task.owner.email : '';
+                const assigneeName = task.assignee && task.assignee.name ? task.assignee.name : 'Unassigned';
+                const assigneeEmail = task.assignee && task.assignee.email ? task.assignee.email : '';
+                const tagsHtml = task.tags && task.tags.length > 0 ? 
+                    task.tags.map(tag => `<span class="tag">${tag}</span>`).join('') : 'None';
+                
+                const metadataHtml = `
+                    <div class="task-metadata">
+                        <div class="metadata-row">
+                            <span class="metadata-label">Status:</span>
+                            <span class="metadata-value">${folder.charAt(0).toUpperCase() + folder.slice(1)}</span>
+                        </div>
+                        <div class="metadata-row">
+                            <span class="metadata-label">Priority:</span>
+                            <span class="metadata-value priority-${task.priority}">${task.priority}</span>
+                        </div>
+                        <div class="metadata-row">
+                            <span class="metadata-label">Owner:</span>
+                            <span class="metadata-value">${ownerName}${ownerEmail ? ` (${ownerEmail})` : ''}</span>
+                        </div>
+                        <div class="metadata-row">
+                            <span class="metadata-label">Assignee:</span>
+                            <span class="metadata-value">${assigneeName}${assigneeEmail ? ` (${assigneeEmail})` : ''}</span>
+                        </div>
+                        <div class="metadata-row">
+                            <span class="metadata-label">Planned Date:</span>
+                            <span class="metadata-value">${task.planned_date || 'Not set'}</span>
+                        </div>
+                        <div class="metadata-row">
+                            <span class="metadata-label">Created Date:</span>
+                            <span class="metadata-value">${task.created_date || 'Not set'}</span>
+                        </div>
+                        <div class="metadata-row">
+                            <span class="metadata-label">Tags:</span>
+                            <span class="metadata-value">${tagsHtml}</span>
+                        </div>
+                    </div>
+                `;
+                
+                // Update modal body with metadata and rendered content
+                modalBody.innerHTML = metadataHtml + `<div class="task-content">${task.renderedContent}</div>`;
+                
+            } catch (error) {
+                console.error('Error loading task detail:', error);
+                modalBody.innerHTML = '<div class="error">Failed to load task details. Check console for details.</div>';
+            }
+        }
+
+        function closeTaskModal() {
+            const modal = document.getElementById('taskModal');
+            modal.style.display = 'none';
+        }
+
+        // Close modal when clicking outside of it
+        window.onclick = function(event) {
+            const modal = document.getElementById('taskModal');
+            if (event.target === modal) {
+                closeTaskModal();
+            }
+        }
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeTaskModal();
+            }
+        });
+
+        // Drag and Drop functionality
+        let draggedElement = null;
+
+        function handleDragStart(event) {
+            draggedElement = event.target;
+            event.target.classList.add('dragging');
+            
+            // Prevent click event when dragging starts
+            event.target.onclick = null;
+            
+            // Set drag data
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/html', event.target.outerHTML);
+        }
+
+        function handleDragEnd(event) {
+            event.target.classList.remove('dragging');
+            
+            // Restore click handler after drag ends
+            setTimeout(() => {
+                const filename = event.target.dataset.filename;
+                const folder = event.target.dataset.folder;
+                event.target.onclick = () => openTaskDetail(folder, filename);
+            }, 100);
+            
+            draggedElement = null;
+        }
+
+        function handleDragOver(event) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+            
+            const column = event.currentTarget;
+            column.classList.add('drag-over');
+        }
+
+        function handleDragLeave(event) {
+            // Only remove drag-over if we're actually leaving the column
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+                event.currentTarget.classList.remove('drag-over');
+            }
+        }
+
+        async function handleDrop(event) {
+            event.preventDefault();
+            const column = event.currentTarget;
+            column.classList.remove('drag-over');
+            
+            if (!draggedElement) return;
+            
+            const toFolder = column.dataset.folder;
+            const fromFolder = draggedElement.dataset.folder;
+            const filename = draggedElement.dataset.filename;
+            
+            // Don't move if dropped in same column
+            if (toFolder === fromFolder) return;
+            
+            try {
+                const response = await fetch('/api/task/move', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        filename: filename,
+                        fromFolder: fromFolder,
+                        toFolder: toFolder
+                    })
+                });
+                
+                if (response.ok) {
+                    // Reload tasks to reflect the move
+                    await loadTasks();
+                    console.log(`Task ${filename} moved from ${fromFolder} to ${toFolder}`);
+                } else {
+                    const error = await response.json();
+                    console.error('Failed to move task:', error.error);
+                    alert('Failed to move task: ' + error.error);
+                }
+            } catch (error) {
+                console.error('Error moving task:', error);
+                alert('Error moving task. Please try again.');
+            }
+        }
+
+        // Initialize the board
+        document.addEventListener('DOMContentLoaded', function() {
+            loadTasks();
+        });
+    </script>
+</body>
+</html>

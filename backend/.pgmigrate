@@ -1,0 +1,14 @@
+{
+  "database-url-var": "DATABASE_URL",
+  "migrations-dir": "migrations",
+  "migrations-table": "pgmigrations",
+  "migration-filename-format": "{timestamp}_{name}",
+  "template-file-name": "template.js",
+  "check-order": true,
+  "reject-unauthorized": false,
+  "migration-file-language": "sql",
+  "log": true,
+  "verbose": true,
+  "dry-run": false,
+  "single-transaction": true
+}

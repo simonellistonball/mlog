@@ -1,0 +1,82 @@
+version: '3.8'
+
+services:
+  devcontainer:
+    build:
+      context: ./.devcontainer
+      dockerfile: Dockerfile
+    container_name: mlog-devcontainer
+    volumes:
+      # Mount workspace with delegated performance
+      - .:/workspace:delegated
+      # Named volumes for node_modules - significant performance boost
+      - mlog-node-modules-root:/workspace/node_modules
+      - mlog-node-modules-backend:/workspace/backend/node_modules
+      - mlog-node-modules-pwa:/workspace/pwa/node_modules
+      - mlog-node-modules-shared:/workspace/shared/node_modules
+      - mlog-node-modules-tasks:/workspace/tasks/node_modules
+      # # VS Code extensions volume
+      # - mlog-vscode-extensions:/home/node/.vscode-server/extensions
+      # # Preserve command history
+      # - mlog-bash-history:/home/node/.bash_history
+      # - mlog-zsh-history:/home/node/.zsh_history
+      # Git config
+      - ~/.gitconfig:/home/node/.gitconfig:ro
+      - ~/.ssh:/home/node/.ssh:ro
+    environment:
+      # Development environment variables
+      NODE_ENV: development
+      DATABASE_URL: postgresql://mlog_user:mlog_password@postgres:5432/mlog_dev
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: dev-secret-key
+      # Backend specific
+      BACKEND_PORT: 3000
+      BACKEND_HOST: 0.0.0.0
+      # PWA specific
+      VITE_API_URL: http://localhost:3000
+      VITE_PORT: 5173
+      # Terminal colors
+      TERM: xterm-256color
+      COLORTERM: truecolor
+    networks:
+      - mlog-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Keep container running
+    command: sleep infinity
+    # Resource limits for performance
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 8G
+        reservations:
+          cpus: '2'
+          memory: 4G
+
+  # Override backend service to not run by default in devcontainer
+  backend:
+    profiles:
+      - standalone
+
+volumes:
+  # Named volumes for better performance
+  mlog-node-modules-root:
+    driver: local
+  mlog-node-modules-backend:
+    driver: local
+  mlog-node-modules-pwa:
+    driver: local
+  mlog-node-modules-shared:
+    driver: local
+  mlog-node-modules-tasks:
+    driver: local
+  mlog-vscode-extensions:
+    driver: local
+  mlog-bash-history:
+    driver: local
+  mlog-zsh-history:
+    driver: local

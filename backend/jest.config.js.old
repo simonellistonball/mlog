@@ -1,0 +1,70 @@
+/** @type {import('jest').Config} */
+module.exports = {
+  preset: 'ts-jest',
+  testEnvironment: 'node',
+  setupFiles: ['<rootDir>/tests/env-setup.js'],
+  testMatch: ['**/tests/**/*.test.ts', '**/tests/**/*.spec.ts'],
+  collectCoverageFrom: [
+    'src/**/*.ts',
+    '!src/**/*.d.ts',
+    '!src/index.ts',
+    '!src/cli/**/*.ts',
+  ],
+  coverageDirectory: 'coverage',
+  coverageReporters: ['text', 'lcov', 'html'],
+  coverageThreshold: {
+    global: {
+      branches: 80,
+      functions: 80,
+      lines: 80,
+      statements: 80,
+    },
+  },
+  setupFilesAfterEnv: ['<rootDir>/tests/setup.ts'],
+  testTimeout: 30000,
+  //detectOpenHandles: true,
+  forceExit: true,
+
+  // Parallel execution configuration
+  maxWorkers: process.env.CI
+    ? 2
+    : Math.max(Math.floor(require('os').cpus().length / 2), 1),
+  workerIdleMemoryLimit: '1GB',
+
+  // Optimize test execution
+  cache: true,
+  //cacheDirectory: '<rootDir>/node_modules/.cache/jest',
+
+  // Better error reporting
+  verbose: process.env.JEST_VERBOSE === 'true',
+  bail: process.env.JEST_BAIL === 'true' ? 1 : 0,
+
+  // Transform configuration
+  transform: {
+    '^.+\\.ts$': [
+      'ts-jest',
+      // {
+      //   tsconfig: {
+      //     target: 'ES2022',
+      //     module: 'CommonJS',
+      //     strict: true,
+      //     esModuleInterop: true,
+      //     skipLibCheck: true,
+      //     allowSyntheticDefaultImports: true,
+      //   },
+      //   isolatedModules: true, // Faster compilation
+      // },
+    ],
+  },
+  moduleNameMapper: {
+    '^@mlog/shared$': '<rootDir>/../shared/src',
+    '^@/(.*)$': '<rootDir>/src/$1',
+  },
+
+  // Test organization
+  testSequencer: '<rootDir>/tests/test-sequencer.js',
+
+  // Global setup for parallel workers
+  globalSetup: '<rootDir>/tests/global-setup.js',
+  globalTeardown: '<rootDir>/tests/global-teardown.js',
+};

@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Life Logging App - PRDs</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #f8fafc;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: #1e293b;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+        }
+
+        .sidebar h1 {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: #60a5fa;
+        }
+
+        .nav-section {
+            margin-bottom: 30px;
+        }
+
+        .nav-section h3 {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .nav-item, .nav-item-noclick {
+            display: block;
+            padding: 8px 12px;
+            margin: 2px 0;
+            color: #e2e8f0;
+            text-decoration: none;
+            border-radius: 6px;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .nav-item:hover {
+            background: #334155;
+            color: #60a5fa;
+        }
+
+        .nav-item.active {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .main-content {
+            flex: 1;
+            margin-left: 300px;
+            padding: 20px 40px;
+            max-width: 1000px;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: #1e293b;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #64748b;
+            font-size: 1.1rem;
+        }
+
+        .content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            min-height: 600px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: #64748b;
+        }
+
+        .content h1 {
+            color: #1e293b;
+            border-bottom: 3px solid #3b82f6;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .content h2 {
+            color: #374151;
+            margin: 30px 0 15px 0;
+            padding-top: 20px;
+        }
+
+        .content h3 {
+            color: #4b5563;
+            margin: 20px 0 10px 0;
+        }
+
+        .content code {
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.9em;
+        }
+
+        .content pre {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+
+        .content pre code {
+            background: none;
+            padding: 0;
+            color: inherit;
+        }
+
+        .content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        .content th,
+        .content td {
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+            text-align: left;
+        }
+
+        .content th {
+            background: #f8fafc;
+            font-weight: 600;
+        }
+
+        .content ul,
+        .content ol {
+            margin: 10px 0;
+            padding-left: 25px;
+        }
+
+        .content li {
+            margin: 5px 0;
+        }
+
+        .content blockquote {
+            border-left: 4px solid #3b82f6;
+            padding-left: 20px;
+            margin: 15px 0;
+            color: #64748b;
+            font-style: italic;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #3b82f6;
+            color: white;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            margin-left: 8px;
+        }
+
+        .mobile-toggle {
+            display: none;
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 200;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .mobile-toggle {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <button class="mobile-toggle" onclick="toggleSidebar()">☰</button>
+        
+        <nav class="sidebar" id="sidebar">
+            <h1>📊 mLog PRDs</h1>
+            
+            <div class="nav-section">
+                <h3>Core Documentation</h3>
+                <a href="#" class="nav-item active" data-file="PRD_overview.md">📋 Overview</a>
+                <a href="technical-docs.html" class="nav-item-noclick">🏗️ Technical Docs</a>
+                <a href="#" class="nav-item" data-file="PRD_HighLevel.md">🎯 High-Level PRD</a>
+                <a href="#" class="nav-item" data-file="PRD_QuickLogging.md">⚡ Quick Logging</a>
+                <a href="#" class="nav-item" data-file="PRD_MetricsCustomTracking.md">📏 Metrics & Tracking</a>
+                <a href="#" class="nav-item" data-file="PRD_AnalyticsDashboards.md">📈 Analytics & Dashboards</a>
+            </div>
+
+            <div class="nav-section">
+                <h3>Technical Architecture</h3>
+                <a href="#" class="nav-item" data-file="PRD_AIIntegration.md">🤖 AI Integration</a>
+                <a href="#" class="nav-item" data-file="PRD_PlatformArchitecture.md">🏗️ Platform Architecture</a>
+                <a href="#" class="nav-item" data-file="PRD_BackendSync.md">☁️ Backend & Sync</a>
+                <a href="#" class="nav-item" data-file="PRD_Authentication.md">🔐 Authentication</a>
+            </div>
+
+            <div class="nav-section">
+                <h3>Business & Operations</h3>
+                <a href="#" class="nav-item" data-file="PRD_Monetization.md">💰 Monetization</a>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <div class="header">
+                <h1 id="page-title">Universal Life Logging App</h1>
+                <p id="page-subtitle">Product Requirements Documentation</p>
+            </div>
+            
+            <div class="content" id="content">
+                <div class="loading">
+                    <h2>Welcome to mLog PRDs</h2>
+                    <p>Select a document from the sidebar to begin reading.</p>
+                    <br>
+                    <p>This is a comprehensive product requirements documentation for a universal life logging application that enables users to track any aspect of their life with minimal friction.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+
+        let currentFile = 'PRD_overview.md';
+
+        async function loadMarkdownFile(filename) {
+            try {
+                const response = await fetch(filename);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                return await response.text();
+            } catch (error) {
+                return `# Error Loading File\n\nCould not load ${filename}. Please ensure the file exists in the same directory as this HTML file.\n\nError: ${error.message}`;
+            }
+        }
+
+        async function displayContent(filename) {
+            const contentDiv = document.getElementById('content');
+            const titleEl = document.getElementById('page-title');
+            const subtitleEl = document.getElementById('page-subtitle');
+
+            // Update active nav item
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.file === filename) {
+                    item.classList.add('active');
+                }
+            });
+
+            if (filename === 'overview') {
+                const prd = prds[filename];
+                titleEl.textContent = prd.title;
+                subtitleEl.textContent = prd.subtitle;
+                contentDiv.innerHTML = marked.parse(prd.content);
+                return;
+            }
+
+            // Show loading state
+            contentDiv.innerHTML = '<div class="loading">Loading...</div>';
+
+            // Load and parse markdown
+            const markdown = await loadMarkdownFile(filename);
+            const html = marked.parse(markdown);
+            contentDiv.innerHTML = html;
+
+            // Update title from first h1
+            const firstH1 = contentDiv.querySelector('h1');
+            if (firstH1) {
+                const title = firstH1.textContent.replace(/^#\s*/, '');
+                titleEl.textContent = title;
+                subtitleEl.textContent = 'Product Requirements Document';
+            }
+
+            // Scroll to top
+            window.scrollTo(0, 0);
+            currentFile = filename;
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add click handlers to nav items
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const filename = this.dataset.file;
+                    displayContent(filename);
+                });
+            });
+
+            // Close sidebar on mobile when clicking outside
+            document.addEventListener('click', function(e) {
+                const sidebar = document.getElementById('sidebar');
+                const toggle = document.querySelector('.mobile-toggle');
+                
+                if (window.innerWidth <= 768 && 
+                    !sidebar.contains(e.target) && 
+                    !toggle.contains(e.target)) {
+                    sidebar.classList.remove('open');
+                }
+            });
+
+            // Load overview by default
+            displayContent('overview');
+        });
+
+        // Handle browser back/forward
+        window.addEventListener('popstate', function(e) {
+            if (e.state && e.state.file) {
+                displayContent(e.state.file);
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Kanban Board</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f7fa;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .kanban-board {
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .column {
+            flex: 1;
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .column-header {
+            text-align: center;
+            padding: 15px 0;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 1.2em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .todo-header {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .doing-header {
+            background: #f39c12;
+            color: white;
+        }
+
+        .done-header {
+            background: #27ae60;
+            color: white;
+        }
+
+        .task-card {
+            background: #ffffff;
+            border: 1px solid #e1e8ed;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        .task-title {
+            font-weight: 600;
+            font-size: 1.1em;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+
+        .task-meta {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            margin-bottom: 8px;
+        }
+
+        .task-assignee {
+            font-size: 0.85em;
+            color: #34495e;
+            margin-bottom: 5px;
+        }
+
+        .task-priority {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .priority-high {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .priority-medium {
+            background: #fff3e0;
+            color: #ef6c00;
+        }
+
+        .priority-low {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+
+        .task-tags {
+            margin-top: 8px;
+        }
+
+        .tag {
+            display: inline-block;
+            background: #ecf0f1;
+            color: #34495e;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.7em;
+            margin-right: 4px;
+            margin-top: 2px;
+        }
+
+        .loading {
+            text-align: center;
+            color: #7f8c8d;
+            font-style: italic;
+            padding: 40px;
+        }
+
+        .error {
+            color: #e74c3c;
+            text-align: center;
+            padding: 20px;
+            background: #ffebee;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Task Kanban Board</h1>
+    </div>
+
+    <div class="kanban-board">
+        <div class="column">
+            <div class="column-header todo-header">To Do</div>
+            <div id="todo-tasks" class="loading">Loading tasks...</div>
+        </div>
+        
+        <div class="column">
+            <div class="column-header doing-header">In Progress</div>
+            <div id="doing-tasks" class="loading">Loading tasks...</div>
+        </div>
+        
+        <div class="column">
+            <div class="column-header done-header">Done</div>
+            <div id="done-tasks" class="loading">Loading tasks...</div>
+        </div>
+    </div>
+
+    <script>
+        // Sample task data structure for demonstration
+        const sampleTasks = {
+            todo: [
+                {
+                    title: "Setup Database Schema",
+                    owner: { name: "John Smith", email: "john.smith@company.com" },
+                    assignee: { name: "Alice Johnson", email: "alice.johnson@company.com" },
+                    planned_date: "2025-08-05",
+                    priority: "high",
+                    tags: ["database", "setup", "backend"]
+                }
+            ],
+            doing: [
+                {
+                    title: "Implement User API Endpoints",
+                    owner: { name: "Sarah Wilson", email: "sarah.wilson@company.com" },
+                    assignee: { name: "Bob Chen", email: "bob.chen@company.com" },
+                    planned_date: "2025-07-30",
+                    priority: "medium",
+                    tags: ["api", "backend", "users"]
+                }
+            ],
+            done: [
+                {
+                    title: "Create Project Structure",
+                    owner: { name: "Mike Davis", email: "mike.davis@company.com" },
+                    assignee: { name: "Lisa Brown", email: "lisa.brown@company.com" },
+                    planned_date: "2025-07-20",
+                    priority: "high",
+                    tags: ["setup", "project", "initial"]
+                }
+            ]
+        };
+
+        function createTaskCard(task) {
+            const priorityClass = `priority-${task.priority}`;
+            const tagsHtml = task.tags ? task.tags.map(tag => `<span class="tag">${tag}</span>`).join('') : '';
+            
+            return `
+                <div class="task-card">
+                    <div class="task-title">${task.title}</div>
+                    <div class="task-meta">Due: ${task.planned_date}</div>
+                    <div class="task-assignee">Assigned to: ${task.assignee.name}</div>
+                    <div class="task-priority ${priorityClass}">${task.priority}</div>
+                    <div class="task-tags">${tagsHtml}</div>
+                </div>
+            `;
+        }
+
+        function renderTasks() {
+            const todoContainer = document.getElementById('todo-tasks');
+            const doingContainer = document.getElementById('doing-tasks');
+            const doneContainer = document.getElementById('done-tasks');
+
+            // Render sample tasks
+            todoContainer.innerHTML = sampleTasks.todo.map(createTaskCard).join('');
+            doingContainer.innerHTML = sampleTasks.doing.map(createTaskCard).join('');
+            doneContainer.innerHTML = sampleTasks.done.map(createTaskCard).join('');
+
+            // If no tasks in a column, show empty state
+            if (sampleTasks.todo.length === 0) todoContainer.innerHTML = '<div class="loading">No tasks</div>';
+            if (sampleTasks.doing.length === 0) doingContainer.innerHTML = '<div class="loading">No tasks</div>';
+            if (sampleTasks.done.length === 0) doneContainer.innerHTML = '<div class="loading">No tasks</div>';
+        }
+
+        // Initialize the board
+        document.addEventListener('DOMContentLoaded', function() {
+            renderTasks();
+        });
+
+        // Note: In a real implementation, you would fetch the actual markdown files
+        // and parse their YAML frontmatter to populate the task data
+        // This would require a backend service or static site generator
+    </script>
+</body>
+</html>

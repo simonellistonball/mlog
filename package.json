@@ -1,0 +1,42 @@
+{
+  "name": "mlog-monorepo",
+  "version": "1.0.0",
+  "description": "Universal Life Logging App - Monorepo",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "pwa",
+    "shared"
+  ],
+  "scripts": {
+    "docs": "npx http-server design -p 4003 -o",
+    "serve": "npx http-server . -p 8080",
+    "tasks": "cd tasks && npm install && PORT=4004 npm start",
+    "info": "npx concurrently \"npm run docs\"  \"npm run tasks\"",
+    "dev": "concurrently \"npm run dev --workspace=backend\" \"npm run dev --workspace=pwa\"",
+    "build": "npm run build --workspace=shared && npm run build --workspace=backend && npm run build --workspace=pwa",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "docker:dev": "./scripts/dev-setup.sh",
+    "docker:stop": "docker-compose -f docker-compose.dev.yml down",
+    "docker:reset": "docker-compose -f docker-compose.dev.yml down -v && docker-compose -f docker-compose.dev.yml up --build -d",
+    "docker:logs": "docker-compose -f docker-compose.dev.yml logs -f",
+    "prepare": "husky"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1",
+    "concurrently": "^8.2.2",
+    "@typescript-eslint/eslint-plugin": "^6.21.0",
+    "@typescript-eslint/parser": "^6.21.0",
+    "eslint": "^8.56.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.1.3",
+    "prettier": "^3.2.5",
+    "typescript": "^5.3.3"
+  }
+}
